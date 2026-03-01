@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Multi Page Deploy</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg,#667eea,#764ba2);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      height:100vh;
+    }
+
+    .card{
+      background:white;
+      padding:30px;
+      width:350px;
+      border-radius:12px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.2);
+      text-align:center;
+    }
+
+    h2{
+      margin-bottom:20px;
+    }
+
+    input{
+      width:100%;
+      padding:10px;
+      margin:8px 0;
+      border-radius:6px;
+      border:1px solid #ccc;
+      outline:none;
+    }
+
+    button{
+      width:100%;
+      padding:10px;
+      margin-top:10px;
+      border:none;
+      border-radius:6px;
+      background:#667eea;
+      color:white;
+      font-weight:bold;
+      cursor:pointer;
+      transition:0.3s;
+    }
+
+    button:hover{
+      background:#5a67d8;
+    }
+
+    #result{
+      margin-top:15px;
+      font-size:14px;
+      word-wrap:break-word;
+    }
+
+    a{
+      color:#667eea;
+      text-decoration:none;
+      font-weight:bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Deploy HTML Page</h2>
+
+  <input placeholder="GitHub Username" id="username">
+  <input placeholder="Nama Repo" id="repo">
+  <input placeholder="Nama Page (contoh: toko-saya)" id="page">
+  <input placeholder="GitHub Token" id="token" type="password">
+  <input type="file" id="fileInput" accept=".html">
+
+  <button onclick="deploy()">Deploy</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+async function deploy() {
+
+  const username = document.getElementById("username").value.trim();
+  const repo = document.getElementById("repo").value.trim();
+  const token = document.getElementById("token").value.trim();
+  const file = document.getElementById("fileInput").files[0];
+  let page = document.getElementById("page").value.trim();
+
+  if(!username || !repo || !page || !token || !file){
+    return alert("Semua field wajib diisi!");
+  }
+
+  page = page.toLowerCase().replace(/\s+/g,"-");
+  const fileName = page + ".html";
+
+  document.getElementById("result").innerHTML = "🚀 Deploying...";
+
+  const text = await file.text();
+  const contentEncoded = btoa(unescape(encodeURIComponent(text)));
+
+  const apiUrl = `https://api.github.com/repos/${username}/${repo}/contents/${fileName}`;
+
+  const response = await fetch(apiUrl, {
+    method: "PUT",
+    headers: {
+      "Authorization": `token ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: "deploy page",
+      content: contentEncoded
+    })
+  });
+
+  if(response.ok){
+    const url = `https://${username}.github.io/${repo}/${fileName}`;
+    document.getElementById("result").innerHTML =
+      `✅ Berhasil!<br><a href="${url}" target="_blank">${url}</a>`;
+  } else {
+    const err = await response.json();
+    document.getElementById("result").innerHTML =
+      "❌ Error: " + err.message;
+  }
+}
+</script>
+
+</body>
+</html>
